@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: stg_gold_chunks
+    description: Curated Gold chunks staged for analytics.
+    columns:
+      - name: chunk_id
+        description: Unique chunk identifier.
+        tests: [unique, not_null]
+      - name: chunk
+        tests: [not_null]
+
+  - name: mart_corpus_stats
+    description: Per-document chunk statistics for monitoring.
+    columns:
+      - name: source_path
+        tests: [unique, not_null]
+      - name: n_chunks
+        tests: [not_null]
