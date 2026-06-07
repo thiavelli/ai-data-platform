@@ -1,31 +1,42 @@
 # AI Data Platform
 
-End-to-end **AI Data Engineering** pipeline: ingests unstructured docs (PDF/logs) → processes with PySpark (Medallion: Bronze/Silver/Gold) → generates embeddings → indexes in a vector DB → serves **RAG** queries. Orchestrated with **Airflow**, transformed with **dbt**, containerized with **Docker**.
+![Python](https://img.shields.io/badge/Python-3.11-blue?logo=python&logoColor=white)
+![PySpark](https://img.shields.io/badge/PySpark-3.5-E25A1C?logo=apachespark&logoColor=white)
+![Kafka](https://img.shields.io/badge/Kafka-3.7-231F20?logo=apachekafka&logoColor=white)
+![Airflow](https://img.shields.io/badge/Airflow-2.9-017CEE?logo=apacheairflow&logoColor=white)
+![dbt](https://img.shields.io/badge/dbt-1.8-FF694B?logo=dbt&logoColor=white)
+![Feast](https://img.shields.io/badge/Feast-0.40-1EAEDB)
+![Docker](https://img.shields.io/badge/Docker-compose-2496ED?logo=docker&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green)
+
+End-to-end **AI Data Engineering** platform: ingests unstructured docs (PDF/logs) via **batch + Kafka streaming** → processes with PySpark (Medallion: Bronze/Silver/Gold) → generates embeddings → indexes in a vector DB → serves **RAG** queries. Features served via **Feast**. Orchestrated with **Airflow**, transformed with **dbt**, containerized with **Docker**.
 
 Built to demonstrate the full scope of an AI-focused Data Engineer role.
 
 ## Architecture
 
-```
-                    ┌─────────────────────────────────────────────┐
-                    │              Airflow (orchestration)         │
-                    └─────────────────────────────────────────────┘
-                                        │
-   BATCH:    PDF / logs ──► ingestion ──┐
-             (data/raw)     (extract)   │
-                                        ▼
-   STREAM:   events ──► Kafka ──► consumer ──► Bronze ──► PySpark ──► Silver ──► Gold ──► dbt marts
-             (producer) docs.raw (micro-batch) (parquet)  (clean)    (parquet)  (curated)
-                                                              │
-                                                              ▼
-                                                       embeddings pipeline
-                                                       (sentence-transformers)
-                                                              │
-                                                              ▼
-                                                       vector DB (FAISS / pgvector)
-                                                              │
-                                                              ▼
-                                                       RAG query API (retrieval + LLM)
+```mermaid
+flowchart TB
+    subgraph ING["Ingestion"]
+        FILES["PDF / logs<br/>(data/raw)"] --> EXTRACT["batch extract"]
+        EVENTS["events"] --> KAFKA["Kafka<br/>docs.raw"] --> CONSUMER["stream consumer<br/>(micro-batch)"]
+    end
+
+    EXTRACT --> BRONZE
+    CONSUMER --> BRONZE
+
+    subgraph LAKE["Medallion Data Lake (Parquet)"]
+        BRONZE["Bronze<br/>raw, append-only"] --> SILVER["Silver<br/>clean, dedup, chunk"] --> GOLD["Gold<br/>curated, quality-gated"]
+    end
+
+    GOLD --> DBT["dbt marts<br/>(analytics + DQ tests)"]
+    GOLD --> EMB["embeddings pipeline<br/>(sentence-transformers)"]
+    GOLD --> FEAST["Feast feature store<br/>(offline + online)"]
+
+    EMB --> VDB["vector DB<br/>(FAISS / pgvector)"] --> RAG["RAG query<br/>(retrieval + LLM)"]
+    FEAST --> ML["AI / ML Engineers<br/>(training + serving)"]
+
+    AIRFLOW(["Airflow orchestration"]) -.orchestrates.-> ING & LAKE & DBT & EMB & FEAST
 ```
 
 Two ingestion paths feed the **same** Bronze layer: a **batch** path (files) and a
@@ -48,6 +59,26 @@ Two ingestion paths feed the **same** Bronze layer: a **batch** path (files) and
 | Orchestration | Apache Airflow |
 | Infra | Docker, docker-compose |
 
+## Project structure
+
+```
+ai-data-platform/
+├── ingestion/          # batch: raw PDF/logs -> Bronze
+├── streaming/          # Kafka producer + consumer -> Bronze
+├── spark_jobs/         # PySpark: Bronze->Silver->Gold (Medallion)
+├── embeddings/         # Gold -> FAISS vector index
+├── vectorstore/        # persisted index + metadata
+├── rag/                # retrieval + LLM answer
+├── feature_store/      # Feast: feature definitions + serving
+├── dbt/                # ELT marts + data quality tests
+├── airflow/dags/       # orchestration DAG
+├── data/               # raw / bronze / silver / gold (lake layers)
+├── Dockerfile
+├── docker-compose.yml  # Airflow + Kafka + pgvector
+├── Makefile            # one-command pipeline runs
+└── INTERVIEW_PREP.md   # Q&A bank for the technical interview
+```
+
 ## Medallion layers
 
 - **Bronze** — raw extracted text, append-only, schema-on-read. Audit trail.
@@ -57,18 +88,23 @@ Two ingestion paths feed the **same** Bronze layer: a **batch** path (files) and
 ## Quickstart
 
 ```bash
-# 1. install
-pip install -r requirements.txt
+make install                       # install deps
+make pipeline                      # raw -> gold -> index + features
+make rag Q="what is RAG?"          # query the RAG system
+make help                          # list all commands
+```
 
-# 2. drop a PDF in data/raw/  then run pipeline manually
+Manual / step-by-step:
+
+```bash
 python ingestion/extract.py            # raw -> bronze
 python spark_jobs/bronze_to_silver.py  # clean + chunk
 python spark_jobs/silver_to_gold.py    # curate
 python embeddings/build_index.py       # gold -> vector index
 python rag/query.py "your question"    # retrieve + answer
 
-# 3. or run full DAG
-docker compose up        # Airflow at localhost:8080, Kafka at localhost:9092
+# or run the full DAG:
+docker compose up                  # Airflow :8080, Kafka :9092
 ```
 
 ### Streaming path (Kafka)
