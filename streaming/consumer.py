@@ -47,7 +47,8 @@ def _flush(rows: list[dict]) -> None:
     out.mkdir(parents=True, exist_ok=True)
     # Unique filename per micro-batch (append semantics on the lake).
     fname = f"stream_{now.strftime('%H%M%S_%f')}.parquet"
-    df.to_parquet(out / fname, index=False)
+    # coerce ns->us: Spark 3.5 cannot read Parquet TIMESTAMP(NANOS).
+    df.to_parquet(out / fname, index=False, coerce_timestamps="us", allow_truncated_timestamps=True)
     print(f"flushed {len(df)} msgs -> {out / fname}")
 
 

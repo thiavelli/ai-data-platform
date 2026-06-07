@@ -59,6 +59,28 @@ Two ingestion paths feed the **same** Bronze layer: a **batch** path (files) and
 | Orchestration | Apache Airflow |
 | Infra | Docker, docker-compose |
 
+## Verified end-to-end ✅
+
+Full pipeline run locally (Python 3.9 venv, Java 17 for Spark):
+
+```
+Bronze written: 1 docs       -> data/bronze/ingest_date=2026-06-07
+Silver written: 3 chunks     -> data/silver
+Gold   written: 3 chunks     -> data/gold
+Index  built:   3 vectors (dim=384)
+
+RAG query: "what is the medallion architecture?"
+  Top chunks: sample.md#2 (0.25), sample.md#1 (0.05), sample.md#3 (0.03)   # correct chunk ranked #1
+
+Feast OFFLINE (point-in-time): document_id=sample.md  n_chunks=3  avg_chunk_len=649.7
+Feast ONLINE  (serving):       {'n_chunks': [3], 'avg_chunk_len': [649.7], ...}
+
+dbt:  PASS=2 models   |   dbt test: PASS=6  (not_null + unique gates)
+```
+
+> **Requirements:** Python 3.11 (Docker path) or 3.9+ locally; **Java 17** for PySpark
+> (Spark 3.5 does not support Java 21+). `brew install openjdk@17`.
+
 ## Project structure
 
 ```

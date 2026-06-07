@@ -64,7 +64,8 @@ def extract() -> Path:
     # Partition by ingest_date for cost-efficient pruning (Medallion / S3 layout).
     out = BRONZE_DIR / f"ingest_date={rows[0]['ingest_date']}"
     out.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(out / "docs.parquet", index=False)
+    # coerce ns->us: Spark 3.5 cannot read Parquet TIMESTAMP(NANOS).
+    df.to_parquet(out / "docs.parquet", index=False, coerce_timestamps="us", allow_truncated_timestamps=True)
     print(f"Bronze written: {len(df)} docs -> {out}")
     return out
 
