@@ -55,4 +55,13 @@ with DAG(
         bash_command=f"python {PROJECT}/embeddings/build_index.py",
     )
 
-    ingest >> bronze_to_silver >> silver_to_gold >> [dbt_marts, build_index]
+    build_features = BashOperator(
+        task_id="build_feature_store",
+        bash_command=(
+            f"python {PROJECT}/feature_store/build_features.py && "
+            f"cd {PROJECT}/feature_store && feast apply && "
+            "feast materialize-incremental $(date -u +%Y-%m-%dT%H:%M:%S)"
+        ),
+    )
+
+    ingest >> bronze_to_silver >> silver_to_gold >> [dbt_marts, build_index, build_features]

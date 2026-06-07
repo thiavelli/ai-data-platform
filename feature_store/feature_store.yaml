@@ -1,0 +1,13 @@
+# Feast feature store config (local dev).
+# - registry: metadata catalog of entities/feature views (here: local file).
+# - provider: local (file offline store + sqlite online store).
+# Prod swap: provider gcp/aws, offline=BigQuery/Redshift, online=Redis/DynamoDB.
+project: ai_data_platform
+registry: data/registry.db
+provider: local
+online_store:
+  type: sqlite
+  path: data/online_store.db
+offline_store:
+  type: file
+entity_key_serialization_version: 2

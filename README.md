@@ -44,6 +44,7 @@ Two ingestion paths feed the **same** Bronze layer: a **batch** path (files) and
 | Embeddings | sentence-transformers (`all-MiniLM-L6-v2`) |
 | Vector DB | FAISS (local) / pgvector (prod) |
 | RAG | top-k retrieval + cosine similarity + LLM answer |
+| Feature store | Feast (offline file + online sqlite) |
 | Orchestration | Apache Airflow |
 | Infra | Docker, docker-compose |
 
@@ -93,6 +94,6 @@ python streaming/producer.py "ad-hoc text event"   # or publish ad-hoc
 
 ## Roadmap
 - [x] Kafka streaming ingestion path
-- [ ] Feast feature store integration
+- [x] Feast feature store integration (see `feature_store/`)
 - [ ] pgvector swap for prod
 - [ ] Great Expectations data quality gates

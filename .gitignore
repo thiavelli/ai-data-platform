@@ -10,6 +10,10 @@ vectorstore/index/
 dbt/target/
 dbt/logs/
 .env
+feature_store/data/*.parquet
+feature_store/data/*.db
+feature_store/data/registry.db
+feature_store/data/online_store.db
 # keep sample raw input tracked, ignore the rest
 data/raw/*
 !data/raw/sample.md
