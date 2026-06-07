@@ -13,6 +13,8 @@ End-to-end **AI Data Engineering** platform: ingests unstructured docs (PDF/logs
 
 Built to demonstrate the full scope of an AI-focused Data Engineer role.
 
+![Pipeline demo](docs/demo.png)
+
 ## Architecture
 
 ```mermaid
